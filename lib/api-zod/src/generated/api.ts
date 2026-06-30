@@ -38,6 +38,23 @@ export const InitiatePaymentResponse = zod.object({
 
 
 /**
+ * @summary Simulate an Orange Money webhook (sandbox only)
+ */
+export const simulateWebhookBodyOutcomeDefault = `success`;
+
+export const SimulateWebhookBody = zod.object({
+  "paymentId": zod.string().describe('The SANDBOX payment ID to simulate confirmation for'),
+  "outcome": zod.enum(['success', 'failed']).default(simulateWebhookBodyOutcomeDefault).describe('The simulated outcome (success or failed)')
+})
+
+export const SimulateWebhookResponse = zod.object({
+  "message": zod.string(),
+  "transactionId": zod.number(),
+  "newStatus": zod.enum(['pending', 'success', 'failed'])
+})
+
+
+/**
  * @summary Check Orange Money payment status
  */
 export const GetPaymentStatusParams = zod.object({

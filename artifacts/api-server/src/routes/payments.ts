@@ -153,6 +153,49 @@ router.get("/:paymentId/status", async (req, res) => {
   }
 });
 
+router.post("/simulate-webhook", async (req, res) => {
+  const { paymentId, outcome = "success" } = req.body as { paymentId?: string; outcome?: string };
+
+  if (!paymentId) {
+    res.status(400).json({ error: "paymentId est requis" });
+    return;
+  }
+
+  if (!paymentId.startsWith("SANDBOX-")) {
+    res.status(400).json({ error: "Simulation uniquement disponible pour les paiements SANDBOX (ID commençant par SANDBOX-)" });
+    return;
+  }
+
+  const transaction = await db.query.transactionsTable.findFirst({
+    where: eq(transactionsTable.orangePaymentId, paymentId),
+  });
+
+  if (!transaction) {
+    res.status(404).json({ error: "Transaction introuvable pour cet ID de paiement" });
+    return;
+  }
+
+  if (transaction.status !== "pending") {
+    res.status(400).json({ error: `La transaction est déjà dans l'état: ${transaction.status}` });
+    return;
+  }
+
+  const newStatus: "success" | "failed" = outcome === "failed" ? "failed" : "success";
+
+  await db
+    .update(transactionsTable)
+    .set({ status: newStatus, updatedAt: new Date() })
+    .where(eq(transactionsTable.id, transaction.id));
+
+  req.log.info({ paymentId, newStatus, transactionId: transaction.id }, "Sandbox webhook simulated");
+
+  res.json({
+    message: `Transaction simulée avec succès: ${newStatus === "success" ? "Paiement confirmé" : "Paiement échoué"}`,
+    transactionId: transaction.id,
+    newStatus,
+  });
+});
+
 router.post("/webhook", async (req, res) => {
   req.log.info({ body: req.body }, "Orange webhook received");
   const { pay_token, txnstatus } = req.body as { pay_token?: string; txnstatus?: string };

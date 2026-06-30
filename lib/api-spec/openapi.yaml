@@ -60,6 +60,37 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
 
+  /payments/simulate-webhook:
+    post:
+      operationId: simulateWebhook
+      tags: [payments]
+      summary: Simulate an Orange Money webhook (sandbox only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulateWebhookInput"
+      responses:
+        "200":
+          description: Webhook simulated, transaction updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulateWebhookResult"
+        "400":
+          description: Invalid request or not a sandbox payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Payment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
   /payments/{paymentId}/status:
     get:
       operationId: getPaymentStatus
@@ -167,6 +198,35 @@ paths:
 
 components:
   schemas:
+    SimulateWebhookInput:
+      type: object
+      required:
+        - paymentId
+      properties:
+        paymentId:
+          type: string
+          description: The SANDBOX payment ID to simulate confirmation for
+        outcome:
+          type: string
+          enum: [success, failed]
+          default: success
+          description: The simulated outcome (success or failed)
+
+    SimulateWebhookResult:
+      type: object
+      required:
+        - message
+        - transactionId
+        - newStatus
+      properties:
+        message:
+          type: string
+        transactionId:
+          type: integer
+        newStatus:
+          type: string
+          enum: [pending, success, failed]
+
     HealthStatus:
       type: object
       properties:

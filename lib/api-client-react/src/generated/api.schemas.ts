@@ -5,6 +5,39 @@
  * Serve Money - Orange Money API
  * OpenAPI spec version: 0.1.0
  */
+/**
+ * The simulated outcome (success or failed)
+ */
+export type SimulateWebhookInputOutcome = typeof SimulateWebhookInputOutcome[keyof typeof SimulateWebhookInputOutcome];
+
+
+export const SimulateWebhookInputOutcome = {
+  success: 'success',
+  failed: 'failed',
+} as const;
+
+export interface SimulateWebhookInput {
+  /** The SANDBOX payment ID to simulate confirmation for */
+  paymentId: string;
+  /** The simulated outcome (success or failed) */
+  outcome?: SimulateWebhookInputOutcome;
+}
+
+export type SimulateWebhookResultNewStatus = typeof SimulateWebhookResultNewStatus[keyof typeof SimulateWebhookResultNewStatus];
+
+
+export const SimulateWebhookResultNewStatus = {
+  pending: 'pending',
+  success: 'success',
+  failed: 'failed',
+} as const;
+
+export interface SimulateWebhookResult {
+  message: string;
+  transactionId: number;
+  newStatus: SimulateWebhookResultNewStatus;
+}
+
 export interface HealthStatus {
   status: string;
 }

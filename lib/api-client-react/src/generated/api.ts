@@ -28,6 +28,8 @@ import type {
   PaymentInput,
   PaymentResponse,
   PaymentStatus,
+  SimulateWebhookInput,
+  SimulateWebhookResult,
   Transaction,
   TransactionList
 } from './api.schemas';
@@ -204,6 +206,76 @@ export const useInitiatePayment = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getInitiatePaymentMutationOptions(options));
+    }
+
+export const getSimulateWebhookUrl = () => {
+
+
+
+
+  return `/api/payments/simulate-webhook`
+}
+
+/**
+ * @summary Simulate an Orange Money webhook (sandbox only)
+ */
+export const simulateWebhook = async (simulateWebhookInput: SimulateWebhookInput, options?: RequestInit): Promise<SimulateWebhookResult> => {
+
+  return customFetch<SimulateWebhookResult>(getSimulateWebhookUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(simulateWebhookInput)
+  }
+);}
+
+
+
+
+export const getSimulateWebhookMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof simulateWebhook>>, TError,{data: BodyType<SimulateWebhookInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof simulateWebhook>>, TError,{data: BodyType<SimulateWebhookInput>}, TContext> => {
+
+const mutationKey = ['simulateWebhook'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof simulateWebhook>>, {data: BodyType<SimulateWebhookInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  simulateWebhook(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SimulateWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof simulateWebhook>>>
+    export type SimulateWebhookMutationBody = BodyType<SimulateWebhookInput>
+    export type SimulateWebhookMutationError = ErrorType<ApiError>
+
+    /**
+ * @summary Simulate an Orange Money webhook (sandbox only)
+ */
+export const useSimulateWebhook = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof simulateWebhook>>, TError,{data: BodyType<SimulateWebhookInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof simulateWebhook>>,
+        TError,
+        {data: BodyType<SimulateWebhookInput>},
+        TContext
+      > => {
+      return useMutation(getSimulateWebhookMutationOptions(options));
     }
 
 export const getGetPaymentStatusUrl = (paymentId: string,) => {

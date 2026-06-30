@@ -52,11 +52,11 @@ export default function SendMoney() {
         queryClient.invalidateQueries({ queryKey: getListTransactionsQueryKey() });
         setLocation(`/transactions/${data.transactionId}`);
       },
-      onError: (error) => {
+      onError: (err: { response?: { data?: { error?: string } } }) => {
         toast({
           variant: "destructive",
           title: "Erreur",
-          description: error.error || "Une erreur s'est produite lors de l'envoi.",
+          description: err?.response?.data?.error ?? "Une erreur s'est produite lors de l'envoi.",
         });
       }
     }
