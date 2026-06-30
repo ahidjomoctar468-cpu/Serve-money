@@ -1,10 +1,11 @@
-# [Project name]
+# Serve Money
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Application web de paiement Orange Money pour le Cameroun (XAF). Permet d'envoyer de l'argent via Orange Money, suivre les transactions et consulter le tableau de bord.
 
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/serve-money run dev` — run the frontend
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -19,18 +20,30 @@ _Replace the heading above with the project's name, and this line with one sente
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
+- Frontend: React + Vite, TanStack Query, wouter, shadcn/ui, Tailwind
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — API contract (source of truth)
+- `lib/db/src/schema/transactions.ts` — Transaction DB schema
+- `artifacts/api-server/src/routes/` — API route handlers (payments, transactions, account)
+- `artifacts/api-server/src/lib/orange-money.ts` — Orange Money API client
+- `artifacts/serve-money/src/` — React frontend
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Orange Money credentials are optional: app runs in sandbox/simulation mode when `ORANGE_CLIENT_ID`/`ORANGE_CLIENT_SECRET` are absent — no crash.
+- Webhook endpoint at `/api/payments/webhook` handles Orange callbacks to update transaction status.
+- All amounts stored as `numeric(12,2)` in DB, serialized as JS `number` in API responses.
+- Payment IDs prefixed `SANDBOX-` in sandbox mode for easy identification.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Dashboard: account summary (total sent, transaction counts by status), recent 5 transactions
+- Send Money: form to initiate Orange Money payment (phone, amount, description)
+- History: paginated + filtered list of all transactions
+- Transaction detail: full info + live status polling for pending transactions
+- Settings: Orange API configuration status + setup instructions
 
 ## User preferences
 
@@ -38,7 +51,16 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- After editing `lib/db/src/schema/`, run `pnpm run typecheck:libs` before running the API server typecheck — otherwise exported members won't be found.
+- Orange Money API requires `ORANGE_MERCHANT_KEY` in addition to `ORANGE_CLIENT_ID`/`ORANGE_CLIENT_SECRET`.
+- Always run codegen after changing `lib/api-spec/openapi.yaml`.
+
+## Required Environment Variables (Orange Money Live)
+
+- `ORANGE_CLIENT_ID` — From Orange Developer dashboard
+- `ORANGE_CLIENT_SECRET` — From Orange Developer dashboard  
+- `ORANGE_MERCHANT_KEY` — Merchant key from Orange Money
+- `APP_BASE_URL` — Your app's public URL (for webhook callbacks)
 
 ## Pointers
 

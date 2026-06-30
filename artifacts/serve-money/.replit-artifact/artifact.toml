@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Serve Money"
+version = "1.0.0"
+id = "artifacts/serve-money"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19886
+
+[services.development]
+run = "pnpm --filter @workspace/serve-money run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/serve-money", "run", "build" ]
+publicDir = "artifacts/serve-money/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19886"
+BASE_PATH = "/"

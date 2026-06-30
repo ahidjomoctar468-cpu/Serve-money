@@ -1,22 +1,26 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Serve Money - Orange Money API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: payments
+    description: Orange Money payment operations
+  - name: transactions
+    description: Transaction history
+  - name: account
+    description: Account information
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +28,143 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /payments/initiate:
+    post:
+      operationId: initiatePayment
+      tags: [payments]
+      summary: Initiate an Orange Money payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInput"
+      responses:
+        "200":
+          description: Payment initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Orange API unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /payments/{paymentId}/status:
+    get:
+      operationId: getPaymentStatus
+      tags: [payments]
+      summary: Check Orange Money payment status
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentStatus"
+        "404":
+          description: Payment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List transaction history
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, success, failed, all]
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionList"
+
+  /transactions/{id}:
+    get:
+      operationId: getTransaction
+      tags: [transactions]
+      summary: Get a single transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Transaction details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /account/summary:
+    get:
+      operationId: getAccountSummary
+      tags: [account]
+      summary: Get account dashboard summary
+      responses:
+        "200":
+          description: Account summary with stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountSummary"
+
+  /account/orange-config:
+    get:
+      operationId: getOrangeConfig
+      tags: [account]
+      summary: Check if Orange Developer credentials are configured
+      responses:
+        "200":
+          description: Configuration status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrangeConfig"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +175,155 @@ components:
       required:
         - status
 
+    PaymentInput:
+      type: object
+      required:
+        - recipientPhone
+        - amount
+        - currency
+        - description
+      properties:
+        recipientPhone:
+          type: string
+          description: Recipient phone number (e.g. 237XXXXXXXXX)
+        amount:
+          type: number
+          description: Amount in local currency
+        currency:
+          type: string
+          default: XAF
+          description: Currency code (XAF for CFA)
+        description:
+          type: string
+          description: Payment description/note
+
+    PaymentResponse:
+      type: object
+      required:
+        - paymentId
+        - status
+        - message
+      properties:
+        paymentId:
+          type: string
+        status:
+          type: string
+          enum: [pending, success, failed]
+        message:
+          type: string
+        orangeOrderId:
+          type: ["string", "null"]
+        transactionId:
+          type: ["integer", "null"]
+
+    PaymentStatus:
+      type: object
+      required:
+        - paymentId
+        - status
+      properties:
+        paymentId:
+          type: string
+        status:
+          type: string
+          enum: [pending, success, failed]
+        amount:
+          type: ["number", "null"]
+        currency:
+          type: ["string", "null"]
+        recipientPhone:
+          type: ["string", "null"]
+        updatedAt:
+          type: ["string", "null"]
+
+    Transaction:
+      type: object
+      required:
+        - id
+        - recipientPhone
+        - amount
+        - currency
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+        recipientPhone:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, success, failed]
+        orangePaymentId:
+          type: ["string", "null"]
+        orangeOrderId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    TransactionList:
+      type: object
+      required:
+        - transactions
+        - total
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+
+    AccountSummary:
+      type: object
+      required:
+        - totalSent
+        - totalTransactions
+        - successCount
+        - failedCount
+        - pendingCount
+        - recentTransactions
+      properties:
+        totalSent:
+          type: number
+          description: Total amount sent in XAF
+        totalTransactions:
+          type: integer
+        successCount:
+          type: integer
+        failedCount:
+          type: integer
+        pendingCount:
+          type: integer
+        recentTransactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+
+    OrangeConfig:
+      type: object
+      required:
+        - configured
+        - sandboxMode
+      properties:
+        configured:
+          type: boolean
+          description: Whether Orange credentials are set
+        sandboxMode:
+          type: boolean
+          description: Whether running in sandbox/test mode
+
+    ApiError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
